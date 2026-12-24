@@ -70,11 +70,11 @@ export const demoSource: FloodDataSource = {
   scenario: (id) => SCENARIOS[id],
   series(id) {
     const s = SCENARIOS[id];
-    return Array.from({ length: 13 }, (_, i) => {
-      const hoursAgo = 12 - i;
+    return Array.from({ length: 25 }, (_, i) => {
+      const hoursAgo = 24 - i;
       const curve = id === "normal" ? hoursAgo * s.delta * 0.8 : id === "rise" ? hoursAgo * 6 + (hoursAgo < 4 ? 0 : (hoursAgo - 4) * 0.5) : (hoursAgo ** 1.6) * 5.6;
       const h = String((20 - hoursAgo + 24) % 24).padStart(2, "0");
-      return { time: `${h}:30`, level: Math.round(s.level - curve) };
+      return { time: `${h}:30`, level: Math.max(0, Math.round(s.level - curve)) };
     });
   },
   points(id) {

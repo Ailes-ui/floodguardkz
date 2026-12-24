@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { ClientOnly } from "@tanstack/react-router";
 import { Fragment, lazy, Suspense, useEffect, useState } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -28,10 +28,23 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { Assistant } from "@/components/floodguard/Assistant";
+import { useAuthStatus } from "@/components/floodguard/AuthStatus";
+import { RealMonitoring } from "@/components/floodguard/RealMonitoring";
+import { monitoringQuery } from "@/lib/floodguard/monitoring-query";
 
 const MapView = lazy(() => import("@/components/floodguard/MapView"));
 
 export const Route = createFileRoute("/")({
+  validateSearch: (search: Record<string, unknown>): { mode?: string; station?: string; before?: string; beforeId?: string } => ({
+    ...(typeof search["mode"] === "string" ? { mode: search["mode"] } : {}),
+    ...(typeof search["station"] === "string" ? { station: search["station"] } : {}),
+    ...(typeof search["before"] === "string" ? { before: search["before"] } : {}),
+    ...(typeof search["beforeId"] === "string" ? { beforeId: search["beforeId"] } : {}),
+  }),
+  loaderDeps: ({ search }) => ({ mode: search.mode, station: search.station, before: search.before, beforeId: search.beforeId }),
+  loader: ({ context, deps }) => deps.mode === "real" ? context.queryClient.ensureQueryData(monitoringQuery(deps.station, deps.before, deps.beforeId)).then(() => undefined) : undefined,
+  errorComponent: () => <div className="p-8"><p>Не удалось загрузить показания.</p><a href="/">Вернуться к демонстрации</a></div>,
+  notFoundComponent: () => <p>Раздел не найден.</p>,
   head: () => ({
     meta: [
       { title: "FloodGuard — локальный мониторинг паводкового риска" },
@@ -70,6 +83,10 @@ const tone: Record<RiskLevel, { text: string; bg: string; border: string; ring: 
 };
 
 function Page() {
+  const auth = useAuthStatus();
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const real = search.mode === "real";
   const [id, setId] = useState<ScenarioId>("normal");
   const [acked, setAcked] = useState(false);
   const [toast, setToast] = useState(false);
@@ -112,12 +129,13 @@ function Page() {
             <div className="ml-auto flex items-center gap-4 text-xs text-muted-foreground">
               <span className="flex items-center gap-1.5 text-safe">
                 <span className="size-2 motion-safe:animate-pulse rounded-full bg-safe" />
-                ДЕМО
+                {real ? "РЕАЛЬНЫЕ ИЗМЕРЕНИЯ" : "ДЕМО"}
               </span>
               <span className="hidden items-center gap-1.5 sm:flex">
                 <Clock className="size-3.5" />
-                Обновлено: {UPDATED}
+                {real ? "Источник: IoT-станции" : `Обновлено: ${UPDATED}`}
               </span>
+              <Link to={auth.user ? "/staff" : "/auth"} className="text-primary">{auth.user ? "Панель сотрудников" : "Вход сотрудников"}</Link>
               <Button variant="ghost" size="icon" aria-label="Сменить тему" onClick={() => setLight((v) => !v)}>
                 {light ? <Moon className="size-4" /> : <Sun className="size-4" />}
               </Button>
@@ -125,12 +143,11 @@ function Page() {
           </div>
           <div className="border-t border-caution/30 bg-caution/10 px-4 py-2 text-center text-xs text-caution">
             <TriangleAlert className="mr-1.5 inline size-3.5" />
-            Демонстрационный MVP. Все показатели смоделированы. Реальные датчики пока не установлены. Официальные пороги
-            должны согласовываться с Казгидрометом и ДЧС.
+            {real ? "Режим реальных измерений. При отсутствии показаний значения не подставляются. Официальные пороги требуют согласования." : "Демонстрационный MVP. Все показатели смоделированы. Реальные датчики пока не установлены. Официальные пороги должны согласовываться с Казгидрометом и ДЧС."}
           </div>
         </header>
 
-        {toast && (
+        {!real && toast && (
           <div className="fixed right-4 top-44 z-[1100] w-80 max-w-[calc(100vw-2rem)] animate-in slide-in-from-right fade-in rounded-lg border border-border bg-popover p-4 shadow-2xl">
             <div className="flex gap-3">
               <BellRing className={cn("size-5 shrink-0", t.text)} />
@@ -169,7 +186,11 @@ function Page() {
               <p className="mt-4 text-lg font-semibold sm:text-2xl">Локация: пос. Габидена Мустафина, река Нура</p>
               <p className="mt-2 text-sm text-muted-foreground">Бухар-Жырауский район, Карагандинская область</p>
             </div>
-            <div className="flex flex-wrap justify-center gap-2">
+            <div className="flex flex-wrap justify-center gap-2" aria-label="Источник измерений">
+              <Button variant={real ? "outline" : "default"} aria-pressed={!real} onClick={() => navigate({ search: {} })}>Демонстрационный режим</Button>
+              <Button variant={real ? "default" : "outline"} aria-pressed={real} onClick={() => { setEventOpen(false); setToast(false); navigate({ search: { mode: "real" } }); }}>Реальные измерения</Button>
+            </div>
+            {!real && <div className="flex flex-wrap justify-center gap-2">
               {(["normal", "rise", "critical"] as const).map((sid) => {
                 const sc = data.scenario(sid);
                 const active = sid === id;
@@ -190,9 +211,10 @@ function Page() {
                   </Button>
                 );
               })}
-            </div>
+            </div>}
           </section>
 
+          {real ? <RealMonitoring /> : <>
           <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Metric icon={Droplets} label="Уровень воды" value={`${s.level} см`} accent="text-primary" />
             <Metric icon={TrendingUp} label="Изменение за час" value={`+${s.delta} см`} accent={t.text} />
@@ -255,7 +277,7 @@ function Page() {
             <div className="rounded-xl border border-border bg-card p-5">
               <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold">
                 <Activity className="size-4 text-primary" />
-                Динамика уровня воды за 12 часов
+                Динамика уровня воды за 24 часа · ДЕМО
               </h2>
               <div className="h-72">
                 <ResponsiveContainer>
@@ -342,6 +364,12 @@ function Page() {
             </div>
           </section>
 
+          <section className="rounded-xl border border-border bg-card p-5">
+            <h2 className="mb-4 font-semibold">История измерений · ДЕМО</h2>
+            <p className="mb-3 text-xs text-muted-foreground">Все значения смоделированы, дата условная.</p>
+            <div className="max-h-64 overflow-auto"><table className="w-full text-left text-sm"><thead><tr><th>Время</th><th>Уровень, см</th><th>Связь</th></tr></thead><tbody>{[...series].reverse().map((r,i) => <tr key={i} className="border-b border-border"><td className="py-2">{r.time}</td><td>{r.level}</td><td>В сети (демо)</td></tr>)}</tbody></table></div>
+          </section>
+          </>}
           <Architecture />
           <Competitors />
           <About />

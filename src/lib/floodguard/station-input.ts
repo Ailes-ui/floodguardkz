@@ -1,0 +1,3 @@
+import { z } from "zod";
+export const stationInput=z.object({id:z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),name:z.string().trim().min(1).max(120),latitude:z.number().min(-90).max(90).nullable(),longitude:z.number().min(-180).max(180).nullable(),warning_level:z.number().min(0).max(10000).nullable(),critical_level:z.number().min(0).max(10000).nullable()}).refine(s=>s.warning_level==null || s.critical_level==null || s.critical_level>s.warning_level,{message:"Критический порог должен быть выше предупредительного"}).refine(s=>(s.latitude==null)===(s.longitude==null),{message:"Нужны обе координаты"});
+export function csvCell(value:unknown){const s=String(value??"");return `"${s.replace(/^([=+@-])/,"'$1").replaceAll('"','""')}"`;}

@@ -29,7 +29,10 @@ use the editor.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 
-- FloodGuard UI reads all data through the `FloodDataSource` interface in src/lib/floodguard/data.ts; swap `data` for ESP32/ML-backed sources so pages need no changes.
-- FloodGuard is a single-page Russian demo at `/`; scenario data lives in src/lib/floodguard/data.ts behind `FloodDataSource` so real sensors can replace it without UI changes.
+- Demo readings use `FloodDataSource` in src/lib/floodguard/data.ts; real monitoring uses server query DTOs with no demo fallback, to keep provenance explicit.
+- FloodGuard remains a single-page Russian app at `/`; measurement mode and real station/history filters live in URL search state.
 - Leaflet map is lazy-loaded behind `<ClientOnly>` because Leaflet touches `window` during import (breaks SSR).
 - AI assistant streams via src/routes/api/assistant.ts (Gateway SDK, plain-text stream); widget in src/components/floodguard/Assistant.tsx keeps one in-memory conversation — keeps model calls server-side.
+
+- Controller ingestion lives at /api/public/sensor-readings; station-specific token hashes and atomic SQL ingestion enforce authentication, revocation, deduplication and rate limits, never browser writes.
+- Real readings use RLS-respecting publishable-key server reads and SQL hourly aggregates; no administrative client for display, to preserve access rules and completeness.

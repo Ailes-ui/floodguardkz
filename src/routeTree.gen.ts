@@ -10,11 +10,24 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as StaffRouteImport } from './routes/staff'
 import { Route as ApiAssistantRouteImport } from './routes/api/assistant'
+import { Route as ApiPublicSensorReadingsRouteImport } from './routes/api/public/sensor-readings'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StaffRoute = StaffRouteImport.update({
+  id: '/staff',
+  path: '/staff',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAssistantRoute = ApiAssistantRouteImport.update({
@@ -22,31 +35,56 @@ const ApiAssistantRoute = ApiAssistantRouteImport.update({
   path: '/api/assistant',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicSensorReadingsRoute = ApiPublicSensorReadingsRouteImport.update({
+  id: '/api/public/sensor-readings',
+  path: '/api/public/sensor-readings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/staff': typeof StaffRoute
   '/api/assistant': typeof ApiAssistantRoute
+  '/api/public/sensor-readings': typeof ApiPublicSensorReadingsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/staff': typeof StaffRoute
   '/api/assistant': typeof ApiAssistantRoute
+  '/api/public/sensor-readings': typeof ApiPublicSensorReadingsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/staff': typeof StaffRoute
   '/api/assistant': typeof ApiAssistantRoute
+  '/api/public/sensor-readings': typeof ApiPublicSensorReadingsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/assistant'
+  fullPaths:
+    '/' | '/auth' | '/staff' | '/api/assistant' | '/api/public/sensor-readings'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/assistant'
-  id: '__root__' | '/' | '/api/assistant'
+  to:
+    '/' | '/auth' | '/staff' | '/api/assistant' | '/api/public/sensor-readings'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth'
+    | '/staff'
+    | '/api/assistant'
+    | '/api/public/sensor-readings'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthRoute: typeof AuthRoute
+  StaffRoute: typeof StaffRoute
   ApiAssistantRoute: typeof ApiAssistantRoute
+  ApiPublicSensorReadingsRoute: typeof ApiPublicSensorReadingsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -58,6 +96,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/staff': {
+      id: '/staff'
+      path: '/staff'
+      fullPath: '/staff'
+      preLoaderRoute: typeof StaffRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/assistant': {
       id: '/api/assistant'
       path: '/api/assistant'
@@ -65,12 +117,22 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAssistantRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/sensor-readings': {
+      id: '/api/public/sensor-readings'
+      path: '/api/public/sensor-readings'
+      fullPath: '/api/public/sensor-readings'
+      preLoaderRoute: typeof ApiPublicSensorReadingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthRoute: AuthRoute,
+  StaffRoute: StaffRoute,
   ApiAssistantRoute: ApiAssistantRoute,
+  ApiPublicSensorReadingsRoute: ApiPublicSensorReadingsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
