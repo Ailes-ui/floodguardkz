@@ -25,7 +25,7 @@ export const getStaff = createServerFn({method:"GET"}).middleware([requireSupaba
     const names=ids.length?await context.supabase.from("profiles").select("id,display_name").in("id",ids):{data:[]};
     users=result.data.users.map(u=>({id:u.id,email:u.email??"",name:names.data?.find(p=>p.id===u.id)?.display_name??"",roles:allRoles.data?.filter(r=>r.user_id===u.id).map(r=>r.role)??[]}));moreUsers=result.data.users.length===50;
   }
-  return {admin,name:profile.data?.display_name??"",stations:stations.data,station,readings:(readings.data??[]).slice(0,50),hasMore:(readings.data?.length??0)>50,latest:latest.data??[],users,moreUsers};
+  return {viewerId:context.userId,admin,name:profile.data?.display_name??"",stations:stations.data,station,readings:(readings.data??[]).slice(0,50),hasMore:(readings.data?.length??0)>50,latest:latest.data??[],users,moreUsers};
 });
 export const saveStation=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator(stationInput).handler(async({context,data})=>{
   const {data:admin,error}=await context.supabase.rpc("has_role",{_user_id:context.userId,_role:"admin"});
